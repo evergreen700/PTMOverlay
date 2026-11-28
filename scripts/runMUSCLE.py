@@ -3,6 +3,7 @@ import platform
 import stat
 import sys
 import os
+import shutil
 
 def detect_executable():
     system = platform.system()
@@ -20,14 +21,31 @@ def detect_executable():
             return "executables/muscle-linux-x86.v5.3"
     elif system == "Darwin":  # macOS
         if "arm64" in machine:
-            return "executables/muscle3.8.31_i86darwin64"
+            return "executables/muscle-osx-arm64.v5.3"
         elif "x86_64" in machine:
             return "executables/muscle-osx-x86.v5.3"
     else:
         print(f"Unsupported system: {system} with architecture: {machine}")
         sys.exit(1)
 
+def system_muscle_v5():
+    # prefer a MUSCLE v5 installed on PATH (e.g. `conda install -c bioconda muscle`),
+    # since the bundled macOS arm64 binary needs `brew install gcc@11` for its libstdc++/libgomp
+    path = shutil.which("muscle")
+    if path is None:
+        return None
+    try:
+        out = subprocess.run([path, "-version"], capture_output=True, text=True).stdout
+    except OSError:
+        return None
+    return path if out.strip().startswith("muscle 5") else None
+
 def run_muscle(parameters):
+    system_muscle = system_muscle_v5()
+    if system_muscle:
+        subprocess.run([system_muscle] + parameters, check=True)
+        return
+
     executable = detect_executable()
 
     # make sure muscle file exists
@@ -39,13 +57,7 @@ def run_muscle(parameters):
     if platform.system() != "Windows":
         os.chmod(executable, 0o755)
 
-    if platform.system() == "Darwin":
-        parameters[0] = "-in"
-        parameters[2] = "-out"
-
-    #if executables are not working, install muscle through conda and uncomment next line
-    # executable = "muscle"
-    subprocess.run([executable] + parameters)
+    subprocess.run([executable] + parameters, check=True)
 
 if __name__ == "__main__":
 

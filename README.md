@@ -1,6 +1,6 @@
 # PTMOverlay
 Capstone PTM alignment
-This pipeline has been successfully tested on Linux, Windows and some Mac systems. It is known to have issues on ARM-based M4 systems.
+This pipeline has been successfully tested on Linux, Windows and Mac (Intel and Apple Silicon) systems. On Apple Silicon Macs, see [MUSCLE Executable](#muscle-executable) for one extra setup step.
 
 ## UV Environment (Recommended)
 To set up the workflow, first clone the git repository:
@@ -16,6 +16,11 @@ Create the UV environment:
 ```
 uv sync
 ```
+Install the non-Python tools (`pdf2svg` is needed for `snakemake figures`; `gcc@11` provides the runtime libraries for the bundled Apple Silicon MUSCLE binary):
+```
+brew install pdf2svg gcc@11 (Mac)
+sudo apt-get install pdf2svg (Linux)
+```
 Run the workflow:
 ```
 uv run snakemake --cores all
@@ -28,8 +33,8 @@ There are extensive packages to install, so a conda environment is recommended. 
 
 Install dependencies using pip:
 ```
-pip install matplotlib pandas pyteomics biopython lxml snakemake ncbi-taxonomist svgutils six openpyxl
-brew install pdf2svg (Mac)
+pip install matplotlib pandas numpy pyyaml requests pyteomics biopython beautifulsoup4 lxml snakemake ncbi-taxonomist svgutils six openpyxl
+brew install pdf2svg gcc@11 (Mac)
 sudo apt-get install pdf2svg (Linux)
 ```
 Clone the git repository:
@@ -45,20 +50,17 @@ We have not extensively tested all the packages this tool requires. These are th
 - ncbi-taxonomist: 1.2.1
 
 ### MUSCLE Executable
-In the executables directory of the repository, check to see if a MUSCLE executable that works with your operating system is present. If not, go to this website and download the correct executable and place it in in executables directory.
+The workflow uses MUSCLE v5 (`-align`/`-output` syntax). `scripts/runMUSCLE.py` picks the executable automatically:
+1. If a MUSCLE v5 is on your `PATH` (e.g. `conda install -c bioconda muscle`), it is used.
+2. Otherwise, the bundled MUSCLE 5.3 executable in `executables/` that matches your OS and CPU is used (Windows, Linux x86_64/aarch64, macOS Intel/Apple Silicon).
 
-https://drive5.com/muscle/downloads_v3.htm
+On Apple Silicon Macs, the bundled executable needs Homebrew's GCC 11 runtime libraries:
+```
+brew install gcc@11
+```
+Without them, MUSCLE jobs fail with `Library not loaded: /opt/homebrew/opt/gcc@11/...`.
 
-Then edit the runMUSCLE.py file accordingly.
-
-If on Windows:
-- Edit line 13 to point to the correct executable
-
-If on Linux:
-- Edit lines 16, 17 or 19, 20 depending on your machine
-  
-If on Mac: 
-- Edit line 23 or 25 depending on your machine
+If no executable works on your system, download MUSCLE v5 from https://github.com/rcedgar/muscle/releases and either put it on your `PATH` as `muscle` or replace the matching file in `executables/`.
 
 ### Execution
 To run the workflow, place proteomes and kegg annotation files in the folder designated as `proteome_dir` in the config file. Place .pepXML files in folders sorted by ptm type within the folder designated as `pepXML_dir` in the config file. Below is an example of the file structure:

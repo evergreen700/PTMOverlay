@@ -3,3 +3,6 @@
 # Override on the command line with e.g. --resources downloads=4
 resources:
   - downloads=2
+# PuLP only bundles an x86_64 CBC solver on macOS, which fails on Apple Silicon
+# ("Bad CPU type"). The greedy scheduler needs no external solver.
+scheduler: greedy

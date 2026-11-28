@@ -13,6 +13,20 @@ configfile: "config.yaml"
 PYTHON = config["python"]
 LOCALIZATION_THRESHOLD = config["localization_threshold"]
 
+#-----------FIGURES OVERRIDE--------------
+# `snakemake figures` regenerates the capstone poster figures, which were made
+# from the glycolysis pathway. Ignore the orthologs and cutoff in config.yaml
+# and use these settings instead (the original poster used a 0.2 PTM site
+# cutoff; proteins with no sites passing the cutoff are left out of Figure 4).
+# Snakemake does not expose the requested targets while parsing the snakefile,
+# so check the command line.
+FIGURES_PATHWAYS = ["ko00010"]
+FIGURES_MIN_PTMS_FREQ = .5
+if "figures" in sys.argv[1:]:
+	config.pop("orthologs_to_align", None)
+	config["pathways"] = FIGURES_PATHWAYS
+	config["min_ptms_freq"] = FIGURES_MIN_PTMS_FREQ
+
 #-----------ORTHOLOGS/PATHWAYS------------
 if "orthologs_to_align" in config:
 	RORTHOLOGS = config["orthologs_to_align"]
